@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Recipe Schematic — Flowchart Generator</title>
+<title>Recipe Schematic </title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -229,7 +229,7 @@
     padding:5px 12px !important; white-space:nowrap;
   }
   .ing-amount-line{ font-size:11px; color:#333333; font-weight:600; line-height:1.35; }
-  .ing-name-line{ font-size:12px; color:#000000; font-weight:bold; line-height:1.3; }
+  .ing-name-line{ font-size:12px; color:#000000; font-weight:400; line-height:1.3; }
   .cell-step{ text-align:center; border:1px solid #999999; background:#ffffff; }
   .cell-blank{ border:none; background:transparent; }
   .cell-blank-last-row{ border:none; border-bottom:1px solid #999999; }
@@ -251,17 +251,12 @@
 
   <header class="masthead">
     <div>
-      <div class="masthead-title">Recipe Schematic <span class="tag">FLOWCHART GEN</span></div>
-      <div class="masthead-sub">Build the flow with the grid below — ingredients as rows, processes as columns. The JSON and diagram are generated for you.</div>
+      <div class="masthead-title">Recipe Schematic <span class="tag">Version 1.0</span></div>
+      <div class="masthead-sub">Use this tool to create your own recipe diagrams.</div>
     </div>
   </header>
 
-  <div class="title-block">
-    <div class="field"><label>Recipe</label><div class="value" id="tbTitle">—</div></div>
-    <div class="field"><label>Yield / Pan</label><div class="value" id="tbYield">—</div></div>
-    <div class="field"><label>Ingredients</label><div class="value" id="tbCount">0</div></div>
-    <div class="field"><label>Process Steps</label><div class="value" id="tbSteps">0</div></div>
-  </div>
+  
 
   <!-- ===================== 01 RECIPE DETAILS ===================== -->
   <section class="card">
@@ -272,7 +267,7 @@
         <input type="text" id="titleInput" placeholder="e.g. Classic Butter Cookies">
       </div>
       <div class="field">
-        <label for="yieldInput">Yield / Pan Size</label>
+        <label for="yieldInput">Yield</label>
         <input type="text" id="yieldInput" placeholder="e.g. Makes 24 cookies · 9x13 in pan">
       </div>
     </div>
@@ -286,7 +281,7 @@
   <!-- ===================== 02 BUILD THE FLOW ===================== -->
   <section class="card">
     <h2><span class="num">02</span> Build the Flow</h2>
-    <p class="card-note">Add an ingredient per row and a process per column. Every cell defaults to its column header's text, so a new ingredient or a new step starts as "participating" everywhere — erase a cell to mark that ingredient as not-yet-entered (null) at that stage, or overwrite it with different text to give that ingredient its own action there. Renaming a column header updates any cell still showing the old default; erased or overwritten cells are left alone. Cells only merge vertically when the text matches exactly between adjacent rows.</p>
+    <p class="card-note">Add all ingredients, their amounts and units. Then add process steps as needed.</p>
 
     <div class="grid-scroll">
       <div id="gridWrap"><!-- rendered by JS --></div>
@@ -300,8 +295,8 @@
 
   <!-- ===================== 03 GENERATED JSON (OUTPUT) ===================== -->
   <section class="card">
-    <h2><span class="num">03</span> Recipe JSON <span class="badge">editable · import / export</span></h2>
-    <p class="card-note">This stays in sync with the flow above as you edit it — column 0 of each process reference is null (not yet entered); the rest are the process names you assigned. You can also edit or paste JSON directly here and click "Apply JSON to Flow" to push it back into the builder and diagram. Editing another field above will refresh this box first, so apply your edits here before changing anything else.</p>
+    <h2><span class="num">03</span> Recipe JSON <span class="badge">import / export</span></h2>
+    <p class="card-note">paste to import recipe or copy to export.</p>
     <div class="json-output-wrap">
       <textarea class="json-output" id="jsonOutput" spellcheck="false"></textarea>
     </div>
@@ -344,9 +339,9 @@
 
   function sampleState(){
     return {
-      title: 'Classic Butter Cookies',
-      yieldText: 'Makes about 24 cookies · 9x13 in pan',
-      notes: 'Dough can be refrigerated up to 3 days before baking. For chewier cookies, reduce bake time by 1–2 minutes.',
+      title: 'Recipe title',
+      yieldText: 'amount created by recipie',
+      notes: 'temparatures, critical steps, etc.',
       processes: ['Melt', 'Mix', 'Mix', 'Fold In'],
       ingredients: [
         { amount:'4 oz (115 g)',      name:'unsalted butter',  cells:['Melt', 'Mix', 'Mix', 'Fold In'] },
@@ -415,7 +410,7 @@
       state.ingredients.forEach(function(ing, r){
         html += '<tr>';
         html += '<td class="fg-ingredient-cell">' +
-          '<input type="text" class="cell-input ing-amount" data-row="'+r+'" value="'+escapeHtml(ing.amount)+'" placeholder="amount, e.g. 4 oz (115 g)">' +
+          '<input type="text" class="cell-input ing-amount" data-row="'+r+'" value="'+escapeHtml(ing.amount)+'" placeholder="amount & unit, e.g. 4 oz (115 g)">' +
           '<input type="text" class="cell-input ing-name" data-row="'+r+'" value="'+escapeHtml(ing.name)+'" placeholder="ingredient name">' +
         '</td>';
         for(var c=0;c<numProc;c++){
