@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Recipe Schematic — Flowchart Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  :root{
+    --navy:#0B1F3A;
+    --navy-deep:#071527;
+    --paper:#F7F5EE;
+    --paper-line:rgba(11,31,58,0.10);
+    --cyan:#5AD1F0;
+    --cyan-dim:rgba(90,209,240,0.28);
+    --ink:#16233A;
+    --ink-soft:#4A5670;
+    --amber:#E8590C;
+    --amber-hover:#FF7621;
+    --cfe-green:#007F00;
+    --grid-line:rgba(90,209,240,0.07);
+    --grid-line-strong:rgba(90,209,240,0.16);
+  }
+
+  *{box-sizing:border-box;}
+
+  body{
+    margin:0;
+    min-height:100vh;
+    background-color:var(--navy);
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(var(--grid-line-strong) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line-strong) 1px, transparent 1px);
+    background-size:24px 24px, 24px 24px, 120px 120px, 120px 120px;
+    color:#E8ECF4;
+    font-family:'Inter', -apple-system, 'Segoe UI', Roboto, sans-serif;
+    padding:40px 20px 80px;
+  }
+
+  .sheet{ max-width:1040px; margin:0 auto; }
+
+  /* ---------- Header / title block ---------- */
+  header.masthead{
+    display:flex; align-items:flex-end; justify-content:space-between;
+    gap:24px; border-bottom:1px solid var(--cyan-dim);
+    padding-bottom:18px; margin-bottom:6px; flex-wrap:wrap;
+  }
+  .masthead-title{
+    font-family:'Space Grotesk', sans-serif; font-weight:700; font-size:28px;
+    letter-spacing:0.5px; color:#fff; display:flex; align-items:center; gap:12px;
+  }
+  .masthead-title .tag{
+    font-family:'JetBrains Mono', monospace; font-size:11px; font-weight:500;
+    color:var(--navy-deep); background:var(--cyan); padding:3px 8px;
+    border-radius:3px; letter-spacing:1px; white-space:nowrap;
+  }
+  .masthead-sub{
+    font-family:'JetBrains Mono', monospace; font-size:12.5px; color:var(--cyan);
+    opacity:0.85; max-width:440px; line-height:1.5;
+  }
+
+  .title-block{
+    display:grid; grid-template-columns:repeat(4, 1fr);
+    border:1px solid var(--cyan-dim); border-radius:4px; overflow:hidden;
+    margin:18px 0 34px; background:rgba(255,255,255,0.02);
+  }
+  .title-block .field{ padding:9px 14px; border-right:1px solid var(--cyan-dim); }
+  .title-block .field:last-child{ border-right:none; }
+  .title-block label{
+    display:block; font-family:'JetBrains Mono', monospace; font-size:9.5px;
+    letter-spacing:1.2px; color:var(--cyan); opacity:0.75; margin-bottom:3px;
+  }
+  .title-block .value{
+    font-family:'JetBrains Mono', monospace; font-size:12.5px; color:#fff;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+
+  /* ---------- Cards ---------- */
+  .card{
+    background:var(--paper); color:var(--ink); border-radius:3px;
+    border:1px solid rgba(0,0,0,0.08); box-shadow:0 14px 30px rgba(3,10,25,0.35);
+    padding:26px 28px 28px; margin-bottom:26px; position:relative;
+  }
+  .card::before{
+    content:""; position:absolute; top:0; left:0; right:0; height:3px;
+    background:linear-gradient(90deg, var(--amber), var(--cyan)); border-radius:3px 3px 0 0;
+  }
+  .card h2{
+    font-family:'Space Grotesk', sans-serif; font-size:15px; letter-spacing:0.3px;
+    margin:6px 0 4px; color:var(--ink); display:flex; align-items:center; gap:8px;
+  }
+  .card h2 .num{
+    font-family:'JetBrains Mono', monospace; font-size:11px; color:#fff;
+    background:var(--navy); padding:2px 7px; border-radius:3px;
+  }
+  .card h2 .badge{
+    font-family:'JetBrains Mono', monospace; font-size:9.5px; letter-spacing:0.8px;
+    color:var(--ink-soft); background:rgba(22,35,58,0.07); padding:2px 8px;
+    border-radius:10px; text-transform:uppercase; margin-left:auto;
+  }
+  .card p.card-note{ font-size:12px; color:var(--ink-soft); margin:0 0 18px; line-height:1.5; }
+  .card p.card-note code{
+    font-family:'JetBrains Mono', monospace; font-size:11px; background:rgba(22,35,58,0.07);
+    padding:1px 5px; border-radius:2px; color:var(--ink);
+  }
+
+  .field-row{ display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:16px; }
+  @media (max-width:640px){ .field-row{ grid-template-columns:1fr; } }
+
+  .field{ display:flex; flex-direction:column; gap:6px; }
+  .field label{
+    font-family:'JetBrains Mono', monospace; font-size:10.5px; letter-spacing:0.8px;
+    color:var(--ink-soft); text-transform:uppercase;
+  }
+  .field input, .field textarea{
+    font-family:'Inter', sans-serif; font-size:14px; color:var(--ink); background:#fff;
+    border:1px solid var(--paper-line); border-radius:3px; padding:10px 12px;
+    resize:vertical; outline:none; transition:border-color .15s, box-shadow .15s;
+  }
+  .field input:focus, .field textarea:focus{
+    border-color:var(--amber); box-shadow:0 0 0 3px rgba(232,89,12,0.12);
+  }
+  .field .hint{ font-size:11px; color:var(--ink-soft); opacity:0.85; }
+
+  /* ---------- Flow builder grid ---------- */
+  .grid-scroll{ overflow-x:auto; padding-bottom:4px; }
+  table.flow-grid{ border-collapse:collapse; width:100%; font-family:'JetBrains Mono', monospace; font-size:12.5px; }
+  .flow-grid th, .flow-grid td{ border:1px solid rgba(22,35,58,0.14); padding:6px 8px; text-align:center; }
+  .flow-grid thead th{
+    background:rgba(90,209,240,0.10); font-size:10px; text-transform:uppercase;
+    letter-spacing:0.6px; color:var(--ink-soft); font-weight:600;
+  }
+  .fg-ingredient{ min-width:150px; }
+  .fg-ingredient-cell{ display:flex; flex-direction:column; gap:2px; text-align:left; padding:4px !important; }
+  .fg-ingredient-cell .ing-amount{ font-size:10.5px; color:var(--ink-soft); }
+  .fg-ingredient-cell .ing-name{ font-size:12.5px; font-weight:600; }
+  .fg-process{ min-width:112px; }
+  .fg-add-process{ min-width:44px; }
+  .fg-row-actions{ min-width:34px; }
+
+  .cell-input{
+    width:100%; border:none; background:transparent; font-family:inherit;
+    font-size:12.5px; padding:4px; text-align:left; color:var(--ink); outline:none; border-radius:2px;
+  }
+  .cell-input:focus{ background:#fff; box-shadow:0 0 0 2px rgba(232,89,12,0.25); }
+
+  .proc-head{ display:flex; align-items:center; justify-content:center; gap:2px; }
+  .proc-name{
+    width:100%; border:none; background:transparent; font-weight:700; text-align:center;
+    font-family:inherit; font-size:11.5px; color:var(--ink); outline:none; padding:3px; border-radius:2px;
+  }
+  .proc-name:focus{ background:#fff; box-shadow:0 0 0 2px rgba(232,89,12,0.25); }
+
+  .mini-x{
+    border:none; background:transparent; color:#B23A3A; font-size:14px;
+    cursor:pointer; line-height:1; padding:2px 4px; flex:0 0 auto;
+  }
+  .mini-x:hover{ color:#7A1F1F; }
+  .mini-add{
+    border:1.5px dashed var(--ink-soft); background:transparent; color:var(--ink-soft);
+    width:28px; height:28px; border-radius:5px; cursor:pointer; font-size:16px; line-height:1;
+  }
+  .mini-add:hover{ border-color:var(--amber); color:var(--amber); }
+
+  .step-cell-input{
+    width:100%; min-width:80px; border:none; background:transparent; font-family:inherit;
+    font-size:11.5px; padding:4px; text-align:center; color:var(--ink); outline:none; border-radius:2px;
+  }
+  .step-cell-input:focus{ background:#fff; box-shadow:0 0 0 2px rgba(232,89,12,0.25); }
+  .step-cell-input::placeholder{ color:rgba(22,35,58,0.35); }
+
+  .grid-actions{ margin-top:16px; display:flex; gap:12px; flex-wrap:wrap; }
+
+  .empty-note{
+    font-family:'JetBrains Mono', monospace; font-size:12px; color:var(--ink-soft);
+    padding:14px; border:1px dashed rgba(22,35,58,0.25); border-radius:4px; text-align:center;
+  }
+
+  /* ---------- JSON output ---------- */
+  .json-output-wrap{ position:relative; }
+  textarea.json-output{
+    width:100%; min-height:220px; font-family:'JetBrains Mono', monospace; font-size:11.5px;
+    line-height:1.55; color:var(--ink); background:#EFEDE4; border:1px solid var(--paper-line);
+    border-radius:3px; padding:14px; resize:vertical; white-space:pre;
+  }
+
+  /* ---------- Buttons ---------- */
+  button{
+    font-family:'Space Grotesk', sans-serif; font-weight:700; font-size:13.5px;
+    letter-spacing:0.3px; border:none; border-radius:3px; padding:12px 20px; cursor:pointer;
+    transition:transform .1s ease, background .15s ease, box-shadow .15s ease;
+  }
+  button:active{ transform:translateY(1px); }
+  button:disabled{ opacity:0.6; cursor:progress; }
+
+  .btn-primary{ background:var(--amber); color:#fff; box-shadow:0 6px 16px rgba(232,89,12,0.35); }
+  .btn-primary:hover{ background:var(--amber-hover); }
+  .btn-export{ background:var(--cfe-green); color:#fff; box-shadow:0 6px 16px rgba(0,127,0,0.35); }
+  .btn-export:hover{ background:#009A00; }
+  .btn-ghost{
+    background:transparent; color:var(--ink-soft); border:1px dashed rgba(22,35,58,0.35);
+    font-family:'JetBrains Mono', monospace; font-weight:500; font-size:11.5px; padding:10px 14px;
+  }
+  .btn-ghost:hover{ color:var(--ink); border-color:var(--ink-soft); }
+
+  .status-msg{ font-family:'JetBrains Mono', monospace; font-size:11.5px; color:var(--ink-soft); align-self:center; }
+
+  /* ---------- Diagram output ----------
+     Reproduces the real cookingforengineers.com recipe-diagram markup:
+     a plain bordered grid, no rounded corners, no shadows, no arrows.
+     Cells that haven't "entered" a process carry no border at all, so
+     the grid lines themselves form the staircase that reads as flow. */
+  .diagram-scroll{ overflow-x:auto; padding-bottom:6px; }
+  .cfe-diagram{
+    display:inline-block; min-width:100%; background:#ffffff; border:3px solid var(--cfe-green);
+    padding:16px 20px 20px; font-family:Verdana, Arial, Helvetica, sans-serif; color:#000000;
+  }
+  .diagram-title{ font-size:17px; font-weight:bold; color:#000; margin-bottom:5px; }
+  .diagram-yield{ font-size:12px; color:#333333; font-weight:600; margin-bottom:14px; }
+
+  table.flow-table{ border-collapse:collapse; font-size:11.5px; }
+  table.flow-table td{ padding:5px 10px; vertical-align:middle; white-space:nowrap; }
+  .cell-ingredient{
+    text-align:left; color:#000; border:1px solid #999999; background:#ffffff;
+    padding:5px 12px !important; white-space:nowrap;
+  }
+  .ing-amount-line{ font-size:11px; color:#333333; font-weight:600; line-height:1.35; }
+  .ing-name-line{ font-size:12px; color:#000000; font-weight:bold; line-height:1.3; }
+  .cell-step{ text-align:center; border:1px solid #999999; background:#ffffff; }
+  .cell-blank{ border:none; background:transparent; }
+  .cell-blank-last-row{ border:none; border-bottom:1px solid #999999; }
+  .diagram-notes{
+    margin-top:16px; padding-top:10px; border-top:1px solid #cccccc;
+    font-size:11px; color:#000000; line-height:1.55;
+  }
+  .diagram-notes .notes-label{ font-weight:bold; margin-right:4px; }
+
+  footer{
+    text-align:center; font-family:'JetBrains Mono', monospace; font-size:11px;
+    color:var(--cyan); opacity:0.55; margin-top:36px;
+  }
+</style>
+</head>
+<body>
+
+<div class="sheet">
+
+  <header class="masthead">
+    <div>
+      <div class="masthead-title">Recipe Schematic <span class="tag">FLOWCHART GEN</span></div>
+      <div class="masthead-sub">Build the flow with the grid below — ingredients as rows, processes as columns. The JSON and diagram are generated for you.</div>
+    </div>
+  </header>
+
+  <div class="title-block">
+    <div class="field"><label>Recipe</label><div class="value" id="tbTitle">—</div></div>
+    <div class="field"><label>Yield / Pan</label><div class="value" id="tbYield">—</div></div>
+    <div class="field"><label>Ingredients</label><div class="value" id="tbCount">0</div></div>
+    <div class="field"><label>Process Steps</label><div class="value" id="tbSteps">0</div></div>
+  </div>
+
+  <!-- ===================== 01 RECIPE DETAILS ===================== -->
+  <section class="card">
+    <h2><span class="num">01</span> Recipe Details</h2>
+    <div class="field-row">
+      <div class="field">
+        <label for="titleInput">Recipe Title</label>
+        <input type="text" id="titleInput" placeholder="e.g. Classic Butter Cookies">
+      </div>
+      <div class="field">
+        <label for="yieldInput">Yield / Pan Size</label>
+        <input type="text" id="yieldInput" placeholder="e.g. Makes 24 cookies · 9x13 in pan">
+      </div>
+    </div>
+    <div class="field">
+      <label for="notesInput">Notes</label>
+      <textarea id="notesInput" rows="2" placeholder="e.g. Dough can be refrigerated up to 3 days before baking."></textarea>
+      <span class="hint">Rendered below the diagram and included in the exported image.</span>
+    </div>
+  </section>
+
+  <!-- ===================== 02 BUILD THE FLOW ===================== -->
+  <section class="card">
+    <h2><span class="num">02</span> Build the Flow</h2>
+    <p class="card-note">Add an ingredient per row and a process per column. Every cell defaults to its column header's text, so a new ingredient or a new step starts as "participating" everywhere — erase a cell to mark that ingredient as not-yet-entered (null) at that stage, or overwrite it with different text to give that ingredient its own action there. Renaming a column header updates any cell still showing the old default; erased or overwritten cells are left alone. Cells only merge vertically when the text matches exactly between adjacent rows.</p>
+
+    <div class="grid-scroll">
+      <div id="gridWrap"><!-- rendered by JS --></div>
+    </div>
+
+    <div class="grid-actions">
+      <button class="btn-primary" id="addIngredientBtn" type="button">+ Add Ingredient</button>
+      <button class="btn-ghost" id="resetBtn" type="button">Reset to sample</button>
+    </div>
+  </section>
+
+  <!-- ===================== 03 GENERATED JSON (OUTPUT) ===================== -->
+  <section class="card">
+    <h2><span class="num">03</span> Recipe JSON <span class="badge">editable · import / export</span></h2>
+    <p class="card-note">This stays in sync with the flow above as you edit it — column 0 of each process reference is null (not yet entered); the rest are the process names you assigned. You can also edit or paste JSON directly here and click "Apply JSON to Flow" to push it back into the builder and diagram. Editing another field above will refresh this box first, so apply your edits here before changing anything else.</p>
+    <div class="json-output-wrap">
+      <textarea class="json-output" id="jsonOutput" spellcheck="false"></textarea>
+    </div>
+    <div class="grid-actions">
+      <button class="btn-primary" id="applyJsonBtn" type="button">Apply JSON to Flow</button>
+      <button class="btn-ghost" id="copyJsonBtn" type="button">Copy JSON</button>
+      <span class="status-msg" id="copyStatus"></span>
+    </div>
+  </section>
+
+  <!-- ===================== 04 DIAGRAM OUTPUT ===================== -->
+  <section class="card">
+    <h2><span class="num">04</span> Diagram Output</h2>
+    <div class="diagram-scroll">
+      <div class="cfe-diagram" id="diagram"><!-- rendered by JS --></div>
+    </div>
+    <p class="card-note" style="margin-top:14px;">The exported JPEG carries the full recipe JSON in its file metadata (a standard JPEG comment marker) — recoverable later with a tool like <code>exiftool -Comment file.jpg</code>, even if you lose the original JSON.</p>
+    <div class="grid-actions">
+      <button class="btn-export" id="exportBtn" type="button">Export Diagram as JPEG</button>
+      <span class="status-msg" id="exportStatus"></span>
+    </div>
+  </section>
+
+  <footer>rendered locally in your browser · no data leaves this page</footer>
+</div>
+
+<script>
+(function(){
+
+  // ---------------------------------------------------------------
+  // State
+  // ---------------------------------------------------------------
+  var state = {
+    title: '',
+    yieldText: '',
+    notes: '',
+    processes: [],       // array of strings — default/suggested label per column
+    ingredients: []       // array of { amount, name, cells:['' | text, ...] }
+  };
+
+  function sampleState(){
+    return {
+      title: 'Classic Butter Cookies',
+      yieldText: 'Makes about 24 cookies · 9x13 in pan',
+      notes: 'Dough can be refrigerated up to 3 days before baking. For chewier cookies, reduce bake time by 1–2 minutes.',
+      processes: ['Melt', 'Mix', 'Mix', 'Fold In'],
+      ingredients: [
+        { amount:'4 oz (115 g)',      name:'unsalted butter',  cells:['Melt', 'Mix', 'Mix', 'Fold In'] },
+        { amount:'1 cup (200 g)',     name:'sugar',            cells:['',     'Mix', 'Mix', 'Fold In'] },
+        { amount:'1/4 tsp. (2.5 mL)', name:'vanilla extract',  cells:['',     'Mix', 'Mix', 'Fold In'] },
+        { amount:'2 large (100 g)',   name:'eggs',             cells:['',     '',    'Mix', 'Fold In'] },
+        { amount:'1/2 cup (80 g)',    name:'all-purpose flour',cells:['',     '',    '',    'Fold In'] }
+      ]
+    };
+  }
+
+  // ---------------------------------------------------------------
+  // DOM refs
+  // ---------------------------------------------------------------
+  var els = {
+    title: document.getElementById('titleInput'),
+    yieldText: document.getElementById('yieldInput'),
+    notes: document.getElementById('notesInput'),
+    gridWrap: document.getElementById('gridWrap'),
+    addIngredientBtn: document.getElementById('addIngredientBtn'),
+    resetBtn: document.getElementById('resetBtn'),
+    jsonOutput: document.getElementById('jsonOutput'),
+    applyJsonBtn: document.getElementById('applyJsonBtn'),
+    copyJsonBtn: document.getElementById('copyJsonBtn'),
+    copyStatus: document.getElementById('copyStatus'),
+    diagram: document.getElementById('diagram'),
+    exportBtn: document.getElementById('exportBtn'),
+    exportStatus: document.getElementById('exportStatus'),
+    tbTitle: document.getElementById('tbTitle'),
+    tbYield: document.getElementById('tbYield'),
+    tbCount: document.getElementById('tbCount'),
+    tbSteps: document.getElementById('tbSteps')
+  };
+
+  function escapeHtml(str){
+    return String(str)
+      .replace(/&/g,'&amp;')
+      .replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;')
+      .replace(/'/g,'&#39;');
+  }
+
+  // ---------------------------------------------------------------
+  // Grid builder (rebuilt only on structural changes: add/remove
+  // ingredient or process, so typing never loses focus)
+  // ---------------------------------------------------------------
+  function renderGrid(){
+    var numProc = state.processes.length;
+    var html = '<table class="flow-grid"><thead><tr>';
+    html += '<th class="fg-ingredient">Ingredient</th>';
+
+    for(var p=0;p<numProc;p++){
+      html += '<th class="fg-process"><div class="proc-head">' +
+        '<input type="text" class="proc-name" data-idx="'+p+'" value="'+escapeHtml(state.processes[p])+'" placeholder="Process name">' +
+        '<button type="button" class="mini-x remove-proc" data-idx="'+p+'" title="Remove process">×</button>' +
+      '</div></th>';
+    }
+    html += '<th class="fg-add-process"><button type="button" id="addProcessBtn" class="mini-add" title="Add process">+</button></th>';
+    html += '<th class="fg-row-actions"></th>';
+    html += '</tr></thead><tbody>';
+
+    if(state.ingredients.length === 0){
+      html += '<tr><td colspan="' + (numProc + 3) + '"><div class="empty-note">No ingredients yet — click "+ Add Ingredient" below.</div></td></tr>';
+    } else {
+      state.ingredients.forEach(function(ing, r){
+        html += '<tr>';
+        html += '<td class="fg-ingredient-cell">' +
+          '<input type="text" class="cell-input ing-amount" data-row="'+r+'" value="'+escapeHtml(ing.amount)+'" placeholder="amount, e.g. 4 oz (115 g)">' +
+          '<input type="text" class="cell-input ing-name" data-row="'+r+'" value="'+escapeHtml(ing.name)+'" placeholder="ingredient name">' +
+        '</td>';
+        for(var c=0;c<numProc;c++){
+          var cellVal = ing.cells[c] || '';
+          var placeholder = state.processes[c] || 'action';
+          html += '<td><input type="text" class="step-cell-input" data-row="'+r+'" data-col="'+c+'" value="'+escapeHtml(cellVal)+'" placeholder="'+escapeHtml(placeholder)+'"></td>';
+        }
+        html += '<td></td>';
+        html += '<td><button type="button" class="mini-x remove-row" data-row="'+r+'" title="Remove ingredient">×</button></td>';
+        html += '</tr>';
+      });
+    }
+
+    html += '</tbody></table>';
+    els.gridWrap.innerHTML = html;
+    bindGridEvents();
+  }
+
+  function bindGridEvents(){
+    var i, el;
+
+    var procNames = els.gridWrap.querySelectorAll('.proc-name');
+    for(i=0;i<procNames.length;i++){
+      procNames[i].addEventListener('input', function(e){
+        var idx = parseInt(e.target.getAttribute('data-idx'), 10);
+        var oldVal = state.processes[idx];
+        var newVal = e.target.value;
+        // Cells still showing the previous default text track the rename;
+        // cells the user erased (null) or overwrote (custom text) are
+        // left untouched — they've already opted out of the default.
+        state.ingredients.forEach(function(ing){
+          if(ing.cells[idx] === oldVal){ ing.cells[idx] = newVal; }
+        });
+        state.processes[idx] = newVal;
+        renderOutputs();
+      });
+    }
+
+    var removeProc = els.gridWrap.querySelectorAll('.remove-proc');
+    for(i=0;i<removeProc.length;i++){
+      removeProc[i].addEventListener('click', function(e){
+        var idx = parseInt(e.currentTarget.getAttribute('data-idx'), 10);
+        state.processes.splice(idx, 1);
+        state.ingredients.forEach(function(ing){ ing.cells.splice(idx, 1); });
+        renderGrid();
+        renderOutputs();
+      });
+    }
+
+    el = document.getElementById('addProcessBtn');
+    if(el){
+      el.addEventListener('click', function(){
+        var newLabel = 'New Step';
+        state.processes.push(newLabel);
+        // Every ingredient defaults to participating in a newly added
+        // step, pre-filled with the column header text; erase or
+        // overwrite per-row as needed.
+        state.ingredients.forEach(function(ing){ ing.cells.push(newLabel); });
+        renderGrid();
+        renderOutputs();
+        var inputs = els.gridWrap.querySelectorAll('.proc-name');
+        if(inputs.length){ var last = inputs[inputs.length-1]; last.focus(); last.select(); }
+      });
+    }
+
+    var amounts = els.gridWrap.querySelectorAll('.ing-amount');
+    for(i=0;i<amounts.length;i++){
+      amounts[i].addEventListener('input', function(e){
+        var row = parseInt(e.target.getAttribute('data-row'), 10);
+        state.ingredients[row].amount = e.target.value;
+        renderOutputs();
+      });
+    }
+
+    var names = els.gridWrap.querySelectorAll('.ing-name');
+    for(i=0;i<names.length;i++){
+      names[i].addEventListener('input', function(e){
+        var row = parseInt(e.target.getAttribute('data-row'), 10);
+        state.ingredients[row].name = e.target.value;
+        renderOutputs();
+      });
+    }
+
+    var stepCells = els.gridWrap.querySelectorAll('.step-cell-input');
+    for(i=0;i<stepCells.length;i++){
+      stepCells[i].addEventListener('input', function(e){
+        var row = parseInt(e.target.getAttribute('data-row'), 10);
+        var col = parseInt(e.target.getAttribute('data-col'), 10);
+        state.ingredients[row].cells[col] = e.target.value;
+        renderOutputs();
+      });
+    }
+
+    var removeRow = els.gridWrap.querySelectorAll('.remove-row');
+    for(i=0;i<removeRow.length;i++){
+      removeRow[i].addEventListener('click', function(e){
+        var row = parseInt(e.currentTarget.getAttribute('data-row'), 10);
+        state.ingredients.splice(row, 1);
+        renderGrid();
+        renderOutputs();
+      });
+    }
+  }
+
+  // ---------------------------------------------------------------
+  // JSON output (derived) + diagram (derived from the JSON object)
+  // ---------------------------------------------------------------
+  function buildJSONObject(){
+    return {
+      title: state.title,
+      yieldText: state.yieldText,
+      notes: state.notes,
+      processes: [null].concat(state.processes),
+      ingredients: state.ingredients.map(function(ing){
+        return {
+          amount: ing.amount,
+          name: ing.name,
+          steps: ing.cells.map(function(val){ return (val && String(val).trim()) ? val : 0; })
+        };
+      })
+    };
+  }
+
+  function buildDiagramMarkup(jsonObj){
+    var processes = jsonObj.processes; // index 0 is null
+    var numSteps = processes.length - 1;
+
+    if(jsonObj.ingredients.length === 0){
+      return '<div class="diagram-title">' + escapeHtml(jsonObj.title || 'Untitled Recipe') + '</div>' +
+        '<div class="empty-note" style="margin-top:14px;">Add ingredients above to see the flow.</div>';
+    }
+
+    // Order ingredients from most process steps entered to least. This
+    // also guarantees the earliest, most-processed ingredient anchors
+    // the top row, so the merges below cascade into a clean convergence.
+    var ingredients = jsonObj.ingredients
+      .map(function(ing, idx){ return { ing:ing, idx:idx }; })
+      .sort(function(a, b){
+        var countA = a.ing.steps.filter(function(v){ return v !== 0; }).length;
+        var countB = b.ing.steps.filter(function(v){ return v !== 0; }).length;
+        if(countB !== countA) return countB - countA;
+        return a.idx - b.idx;
+      })
+      .map(function(x){ return x.ing; });
+
+    var rows = ingredients.length;
+    var r, c, k;
+
+    // cellMatrix[row][col] -> {render, rowspan, active}
+    var cellMatrix = [];
+    for(r=0;r<rows;r++) cellMatrix.push(new Array(numSteps));
+
+    for(c=0;c<numSteps;c++){
+      r = 0;
+      while(r < rows){
+        var val = ingredients[r].steps[c]; // 0 (null) or the ingredient's own text for this column
+        if(val === 0){
+          cellMatrix[r][c] = { render:true, rowspan:1, active:false };
+          r += 1;
+          continue;
+        }
+        var len = 1;
+        // Only merge adjacent rows when the text matches exactly — two
+        // ingredients can occupy the same column with different labels
+        // (e.g. one "whisks" while another "sifts" at the same stage)
+        // and will render as separate, unmerged cells.
+        while(r+len < rows && ingredients[r+len].steps[c] === val) len++;
+        for(k=0;k<len;k++){
+          cellMatrix[r+k][c] = (k===0) ? { render:true, rowspan:len, active:true, label:val } : { render:false };
+        }
+        r += len;
+      }
+    }
+
+    var html = '';
+    html += '<div class="diagram-title">' + escapeHtml(jsonObj.title || 'Untitled Recipe') + '</div>';
+    if(jsonObj.yieldText){
+      html += '<div class="diagram-yield">' + escapeHtml(jsonObj.yieldText) + '</div>';
+    }
+    html += '<table class="flow-table"><tbody>';
+
+    for(r=0;r<rows;r++){
+      html += '<tr>';
+      html += '<td class="cell-ingredient">' +
+        '<div class="ing-amount-line">' + escapeHtml(ingredients[r].amount) + '</div>' +
+        '<div class="ing-name-line">' + escapeHtml(ingredients[r].name) + '</div>' +
+      '</td>';
+      for(c=0;c<numSteps;c++){
+        var cell = cellMatrix[r][c];
+        if(!cell.render) continue;
+        if(!cell.active){
+          var blankCls = (r === rows - 1) ? 'cell-step cell-blank cell-blank-last-row' : 'cell-step cell-blank';
+          html += '<td class="' + blankCls + '" rowspan="' + cell.rowspan + '"></td>';
+        } else {
+          html += '<td class="cell-step" rowspan="' + cell.rowspan + '">' + escapeHtml(cell.label) + '</td>';
+        }
+      }
+      html += '</tr>';
+    }
+    html += '</tbody></table>';
+
+    if(jsonObj.notes && jsonObj.notes.trim()){
+      html += '<div class="diagram-notes"><span class="notes-label">Notes:</span>' +
+        escapeHtml(jsonObj.notes.trim()).replace(/\n/g, '<br>') +
+      '</div>';
+    }
+
+    return html;
+  }
+
+  function updateTitleBlock(jsonObj){
+    els.tbTitle.textContent = jsonObj.title || '—';
+    els.tbYield.textContent = jsonObj.yieldText || '—';
+    els.tbCount.textContent = String(jsonObj.ingredients.length);
+    els.tbSteps.textContent = String(jsonObj.processes.length - 1);
+  }
+
+  function renderOutputs(){
+    var jsonObj = buildJSONObject();
+    els.jsonOutput.value = JSON.stringify(jsonObj, null, 2);
+    els.diagram.innerHTML = buildDiagramMarkup(jsonObj);
+    updateTitleBlock(jsonObj);
+  }
+
+  // ---------------------------------------------------------------
+  // Top-level field bindings
+  // ---------------------------------------------------------------
+  els.title.addEventListener('input', function(){ state.title = els.title.value; renderOutputs(); });
+  els.yieldText.addEventListener('input', function(){ state.yieldText = els.yieldText.value; renderOutputs(); });
+  els.notes.addEventListener('input', function(){ state.notes = els.notes.value; renderOutputs(); });
+
+  els.addIngredientBtn.addEventListener('click', function(){
+    var cells = state.processes.slice(); // default: each column's current header text
+    state.ingredients.push({ amount:'', name:'', cells:cells });
+    renderGrid();
+    renderOutputs();
+    var names = els.gridWrap.querySelectorAll('.ing-name');
+    if(names.length){ names[names.length-1].focus(); }
+  });
+
+  els.resetBtn.addEventListener('click', function(){
+    loadState(sampleState());
+    flashStatus(els.copyStatus, 'Sample data loaded.');
+  });
+
+  function flashStatus(el, msg, ms){
+    el.textContent = msg;
+    window.setTimeout(function(){ if(el.textContent === msg) el.textContent = ''; }, ms || 2200);
+  }
+
+  els.applyJsonBtn.addEventListener('click', function(){
+    var raw = els.jsonOutput.value;
+    var obj;
+    try{
+      obj = JSON.parse(raw);
+    }catch(e){
+      flashStatus(els.copyStatus, 'Invalid JSON — ' + e.message, 4000);
+      return;
+    }
+    if(!obj || typeof obj !== 'object' || !Array.isArray(obj.ingredients)){
+      flashStatus(els.copyStatus, 'JSON must be an object with an "ingredients" array.', 4000);
+      return;
+    }
+
+    // processes[0] is the null placeholder; the rest are process defaults.
+    var processArr = Array.isArray(obj.processes) ? obj.processes.slice(1) : [];
+    var maxIngredientLen = 0;
+    obj.ingredients.forEach(function(ing){
+      if(Array.isArray(ing.steps) && ing.steps.length > maxIngredientLen) maxIngredientLen = ing.steps.length;
+    });
+    var numProc = Math.max(processArr.length, maxIngredientLen);
+    while(processArr.length < numProc){ processArr.push('Step ' + (processArr.length + 1)); }
+
+    var ingredients = obj.ingredients.map(function(ing){
+      var steps = Array.isArray(ing.steps) ? ing.steps : [];
+      var cells = [];
+      for(var i=0;i<numProc;i++){
+        var v = steps[i];
+        cells.push((v && v !== 0) ? String(v) : '');
+      }
+      return {
+        amount: ing.amount != null ? String(ing.amount) : '',
+        name: ing.name != null ? String(ing.name) : '',
+        cells: cells
+      };
+    });
+
+    loadState({
+      title: obj.title != null ? String(obj.title) : '',
+      yieldText: obj.yieldText != null ? String(obj.yieldText) : '',
+      notes: obj.notes != null ? String(obj.notes) : '',
+      processes: processArr.map(function(p){ return p != null ? String(p) : ''; }),
+      ingredients: ingredients
+    });
+    flashStatus(els.copyStatus, 'JSON applied to flow.');
+  });
+
+  els.copyJsonBtn.addEventListener('click', function(){
+    var text = els.jsonOutput.value;
+    function done(){ flashStatus(els.copyStatus, 'Copied to clipboard.'); }
+    function fail(){
+      els.jsonOutput.focus();
+      els.jsonOutput.select();
+      try{
+        document.execCommand('copy');
+        done();
+      }catch(err){
+        flashStatus(els.copyStatus, 'Copy failed — select and copy manually.', 3000);
+      }
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done).catch(fail);
+    } else {
+      fail();
+    }
+  });
+
+  // ---------------------------------------------------------------
+  // Embed the recipe JSON into the exported JPEG's metadata.
+  // toDataURL/toBlob give no way to set EXIF/XMP directly, but a JPEG
+  // COM (comment) marker — 0xFFFE, a 2-byte length, then raw bytes —
+  // is valid anywhere before the image scan data. We splice one in
+  // right after the SOI marker (the first 2 bytes of every JPEG).
+  // ---------------------------------------------------------------
+  function dataUrlToBytes(dataUrl){
+    var base64 = dataUrl.split(',')[1];
+    var binary = atob(base64);
+    var bytes = new Uint8Array(binary.length);
+    for(var i=0;i<binary.length;i++){ bytes[i] = binary.charCodeAt(i); }
+    return bytes;
+  }
+
+  function embedJsonComment(jpegBytes, jsonString){
+    var jsonBytes = new TextEncoder().encode(jsonString);
+    var maxPayload = 65533; // COM length field is 2 bytes and counts itself
+    if(jsonBytes.length > maxPayload){
+      return { bytes: jpegBytes, embedded: false,
+        reason: 'recipe JSON (' + jsonBytes.length + ' bytes) exceeds the ' + maxPayload + '-byte JPEG comment limit, so metadata was skipped' };
+    }
+    var segLen = jsonBytes.length + 2;
+    var header = new Uint8Array([0xFF, 0xFE, (segLen >> 8) & 0xFF, segLen & 0xFF]);
+    var out = new Uint8Array(2 + header.length + jsonBytes.length + (jpegBytes.length - 2));
+    out.set(jpegBytes.subarray(0, 2), 0);           // SOI
+    out.set(header, 2);                              // COM marker + length
+    out.set(jsonBytes, 2 + header.length);            // JSON payload
+    out.set(jpegBytes.subarray(2), 2 + header.length + jsonBytes.length); // rest of the file
+    return { bytes: out, embedded: true };
+  }
+
+  els.exportBtn.addEventListener('click', function(){
+    if(typeof html2canvas === 'undefined'){
+      flashStatus(els.exportStatus, 'html2canvas failed to load — check your connection.', 4000);
+      return;
+    }
+    els.exportBtn.disabled = true;
+    var originalLabel = els.exportBtn.textContent;
+    els.exportBtn.textContent = 'Exporting…';
+
+    html2canvas(els.diagram, { backgroundColor:'#ffffff', scale:2, useCORS:true }).then(function(canvas){
+      var dataUrl = canvas.toDataURL('image/jpeg', 0.98);
+      var jpegBytes = dataUrlToBytes(dataUrl);
+      var jsonString = JSON.stringify(buildJSONObject());
+      var result = embedJsonComment(jpegBytes, jsonString);
+
+      var blob = new Blob([result.bytes], { type:'image/jpeg' });
+      var objectUrl = URL.createObjectURL(blob);
+      var name = (state.title.trim() || 'recipe-diagram')
+        .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+      var link = document.createElement('a');
+      link.download = (name || 'recipe-diagram') + '.jpg';
+      link.href = objectUrl;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.setTimeout(function(){ URL.revokeObjectURL(objectUrl); }, 2000);
+
+      if(result.embedded){
+        flashStatus(els.exportStatus, 'Downloaded ' + link.download + ' — recipe JSON embedded in the file’s metadata.', 4000);
+      } else {
+        flashStatus(els.exportStatus, 'Downloaded ' + link.download + ', but ' + result.reason + '.', 5000);
+      }
+    }).catch(function(err){
+      flashStatus(els.exportStatus, 'Export failed — ' + err.message, 4000);
+    }).finally(function(){
+      els.exportBtn.disabled = false;
+      els.exportBtn.textContent = originalLabel;
+    });
+  });
+
+  // ---------------------------------------------------------------
+  // Init
+  // ---------------------------------------------------------------
+  function loadState(next){
+    state = next;
+    els.title.value = state.title;
+    els.yieldText.value = state.yieldText;
+    els.notes.value = state.notes;
+    renderGrid();
+    renderOutputs();
+  }
+
+  loadState(sampleState());
+
+})();
+</script>
+
+</body>
+</html>
